@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} { allow read, write: if false; }
+
+    function incoming() { return request.resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    
+    function isValidId(id) { 
+        return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+
+    function isValidMessage(data) {
+        return data.keys().hasAll(['text', 'authorId', 'authorName', 'createdAt']) && data.keys().size() == 4
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 2000
+        && data.authorId is string && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() > 0 && data.authorName.size() <= 50
+        && data.createdAt == request.time;
+    }
+
+    match /messages/{messageId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(messageId) && isValidMessage(incoming());
+      // No edit or delete for now
+    }
+
+    function isValidUser(data) {
+        return data.keys().hasAll(['username', 'createdAt']) && data.keys().size() == 2
+        && data.username is string && data.username.size() > 0 && data.username.size() <= 50
+        && data.createdAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn(); // allow list for all if they need to see users
+      allow create: if isSignedIn() && isValidId(userId) && userId == request.auth.uid && isValidUser(incoming());
+      allow update: if isSignedIn() && userId == request.auth.uid && incoming().diff(resource.data).affectedKeys().hasOnly(['username']) 
+        && incoming().username is string && incoming().username.size() > 0 && incoming().username.size() <= 50;
+    }
+  }
+}

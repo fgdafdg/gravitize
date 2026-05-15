@@ -1,0 +1,8 @@
+{
+  "name": "gravityUB",
+  "description": "A high-performance web proxy with integrated AI and a library of unblocked experiences.",
+  "requestFramePermissions": [
+    "display-capture"
+  ],
+  "majorCapabilities": []
+}

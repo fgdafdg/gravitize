@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>gravityUB</title>
+    
+    <meta name="application-name" content="gravityUB">
+    <meta name="apple-mobile-web-app-title" content="gravityUB">
+    <link rel="icon" href="/logo.svg">
+    <link rel="apple-touch-icon-precomposed" href="/logo.svg">
+    
+    <script>
+      // Polyfills for Ultraviolet and some misbehaving libraries
+      if (typeof window.global === 'undefined') window.global = window;
+      if (typeof window.process === 'undefined') window.process = { env: {} };
+      if (typeof window.require === 'undefined') {
+        window.require = function(n) {
+          console.warn('require("' + n + '") called in browser. Returning empty object.');
+          return {};
+        };
+      }
+      
+      // Fix for Ultraviolet WebSocket hooking
+      if (typeof WebSocket !== 'undefined' && WebSocket.prototype) {
+        const descriptor = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'readyState');
+        if (!descriptor || !descriptor.get) {
+          Object.defineProperty(WebSocket.prototype, 'readyState', {
+            get: function() { return this.readyState || 0; },
+            configurable: true,
+            enumerable: true
+          });
+        }
+      }
+    </script>
+    <script src="/uv/uv.bundle.js"></script>
+    <script src="/uv.config.js"></script>
+    
+    <script>
+      window.addEventListener('error', function(e) {
+        fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'error', message: e.message, filename: e.filename, lineno: e.lineno, stack: e.error ? e.error.stack : '' }) });
+      });
+      window.addEventListener('unhandledrejection', function(e) {
+        fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'unhandledrejection', message: e.reason ? e.reason.message : 'Unknown' }) });
+      });
+    </script>
+    <style>
+      #classroom-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999999;
+        background-color: #0a0a0c;
+        display: flex;
+        flex-direction: column;
+        transition: opacity 0.8s ease-out;
+        font-family: 'Inter', system-ui, sans-serif;
+      }
+      .classroom-header {
+        height: 64px;
+        display: flex;
+        align-items: center;
+        padding: 0 24px;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+      }
+      .classroom-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: white;
+        letter-spacing: -0.02em;
+        display: flex;
+        align-items: center;
+      }
+      .classroom-loader-container {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      
+      .classroom-spinner {
+        animation: rotate 2s linear infinite;
+        width: 40px;
+        height: 40px;
+      }
+      .classroom-spinner .path {
+        stroke: white;
+        stroke-linecap: round;
+        animation: dash 1.5s ease-in-out infinite;
+      }
+      @keyframes rotate {
+        100% { transform: rotate(360deg); }
+      }
+      @keyframes dash {
+        0% { stroke-dasharray: 1, 150; stroke-dashoffset: 0; }
+        50% { stroke-dasharray: 90, 150; stroke-dashoffset: -35; }
+        100% { stroke-dasharray: 90, 150; stroke-dashoffset: -124; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="classroom-splash">
+      <div class="classroom-header">
+        <div class="classroom-title">
+          <span>gravityUB</span>
+        </div>
+      </div>
+      <div class="classroom-loader-container">
+        <svg class="classroom-spinner" viewBox="25 25 50 50">
+          <circle class="path" cx="50" cy="50" r="20" fill="none" stroke-width="2" stroke-miterlimit="10"></circle>
+        </svg>
+      </div>
+    </div>
+
+    <div id="root"></div>
+    
+    <script type="module" src="/src/main.tsx"></script>
+    
+    <script>
+      // Fade out the Classroom splash screen after 1.5 seconds or when loaded
+      function fadeSplash() {
+        const splash = document.getElementById('classroom-splash');
+        if (splash && splash.style.display !== 'none') {
+          splash.style.opacity = '0';
+          setTimeout(() => {
+            splash.style.display = 'none';
+          }, 600);
+        }
+      }
+      setTimeout(fadeSplash, 1500);
+      window.addEventListener('load', () => setTimeout(fadeSplash, 200));
+    </script>
+  </body>
+</html>
+

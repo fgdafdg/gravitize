@@ -1,0 +1,36 @@
+{
+  "entities": {
+    "Message": {
+      "title": "Message",
+      "description": "A chat message",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["text", "authorId", "authorName", "createdAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "A user profile in the chat",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["username", "createdAt"]
+    }
+  },
+  "firestore": {
+    "messages": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Global chat messages collection"
+    },
+    "users": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Registered users for chat. Keyed by userId."
+    }
+  }
+}
